@@ -1,0 +1,52 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  wallet       Wallet?
+  transactions Transaction[]
+  budgets      Budget[]
+}
+
+model Wallet {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  balance   Decimal  @default(1000.00) @db.Decimal(12, 2)
+  updatedAt DateTime @updatedAt
+}
+
+model Transaction {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  type            String   // "DEBIT" | "CREDIT"
+  amount          Decimal  @db.Decimal(12, 2)
+  rawMerchant     String   // e.g. "TST*UBER RIDE INT"
+  cleanMerchant   String   // e.g. "Uber"
+  category        String   // "Transport", "Dining", etc.
+  intent          String   // "Essential" | "Discretionary"
+  breethRiskScore Float    // 0.0 to 1.0
+  status          String   // "SETTLED" | "BLOCKED"
+  createdAt       DateTime @default(now())
+}
+
+model Budget {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  category  String   // e.g. "Groceries"
+  limit     Decimal  @db.Decimal(12, 2)
+  spent     Decimal  @default(0.00) @db.Decimal(12, 2)
+  month     String   // Format: "YYYY-MM"
+
+  @@unique([userId, category, month])
+}
